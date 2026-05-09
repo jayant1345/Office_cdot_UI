@@ -57,7 +57,18 @@
           <h6>🔊 SGWDP Traffic + Alarm</h6>
           <button class="expand-btn" onclick="showPanel('sgwdp')">Expand ▶</button>
         </div>
-        <div class="tile-body"><div id="tile-sgwdp" style="height:100%;"></div></div>
+        <!-- Comparison checkboxes -->
+        <div style="padding:3px 10px;border-bottom:1px solid #374151;background:#0f172a;display:flex;align-items:center;gap:4px;">
+          <label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:3px;cursor:pointer;margin:0;">
+            <input type="checkbox" id="cb-yday" onchange="updateSgwdpTile()"
+                   style="accent-color:#2563eb;cursor:pointer;"> Yesterday
+          </label>
+          <label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:3px;cursor:pointer;margin:0;margin-left:10px;">
+            <input type="checkbox" id="cb-week" onchange="updateSgwdpTile()"
+                   style="accent-color:#2563eb;cursor:pointer;"> Last Week
+          </label>
+        </div>
+        <div class="tile-body" style="height:calc(100% - 68px);"><div id="tile-sgwdp" style="height:100%;"></div></div>
       </div>
     </div>
     <!-- MME SR Tile -->
@@ -286,25 +297,44 @@ const DARK = {
   margin:{l:40,r:10,t:10,b:30}
 };
 
-// ─── Tile charts ────────────────────────────────────────────────────
-// SGWDP tile: Today (solid) + Yesterday (dashed) + Last Week (dotted)
+// ─── SGWDP tile data (pre-generated, checkboxes toggle visibility) ──
 const todayTotal = smooth(noise(18,4,288));
 const todayUp    = smooth(noise(10,3,288));
 const todayDown  = smooth(noise(8,3,288));
-Plotly.newPlot('tile-sgwdp', [
-  // Today
-  {x:times, y:todayTotal, mode:'lines', name:'Today Total', line:{color:'#22c55e', width:1.5}},
-  {x:times, y:todayUp,    mode:'lines', name:'Today Up',    line:{color:'#ef4444', width:1.5}},
-  {x:times, y:todayDown,  mode:'lines', name:'Today Down',  line:{color:'#1F7784', width:1.5}},
-  // Yesterday (dashed)
-  {x:times, y:smooth(noise(17.2,4,288)), mode:'lines', name:'Yday Total', line:{color:'#2ECC71', width:1, dash:'dash'}},
-  {x:times, y:smooth(noise(9.5,3,288)),  mode:'lines', name:'Yday Up',    line:{color:'#E74C3C', width:1, dash:'dash'}},
-  {x:times, y:smooth(noise(7.8,3,288)),  mode:'lines', name:'Yday Down',  line:{color:'#1F7784', width:1, dash:'dash'}},
-  // Last week (dotted)
-  {x:times, y:smooth(noise(16.5,5,288)), mode:'lines', name:'Wk Total',  line:{color:'#ADFF2F', width:1, dash:'dot'}},
-  {x:times, y:smooth(noise(9.0,3,288)),  mode:'lines', name:'Wk Up',     line:{color:'#FF6984', width:1, dash:'dot'}},
-  {x:times, y:smooth(noise(7.5,3,288)),  mode:'lines', name:'Wk Down',   line:{color:'#00CED1', width:1, dash:'dot'}},
-], {...DARK, yaxis:{...DARK.yaxis,title:'Gbps'}}, {responsive:true, displayModeBar:false});
+const ydayTotal  = smooth(noise(17.2,4,288));
+const ydayUp     = smooth(noise(9.5,3,288));
+const ydayDown   = smooth(noise(7.8,3,288));
+const wkTotal    = smooth(noise(16.5,5,288));
+const wkUp       = smooth(noise(9.0,3,288));
+const wkDown     = smooth(noise(7.5,3,288));
+
+const sgwdpTraces = [
+  // Today (always visible)
+  {x:times, y:todayTotal, mode:'lines', name:'Today Total', line:{color:'#22c55e',width:1.5}, visible:true},
+  {x:times, y:todayUp,    mode:'lines', name:'Today Up',    line:{color:'#ef4444',width:1.5}, visible:true},
+  {x:times, y:todayDown,  mode:'lines', name:'Today Down',  line:{color:'#1F7784',width:1.5}, visible:true},
+  // Yesterday (index 3,4,5 - toggled by checkbox)
+  {x:times, y:ydayTotal, mode:'lines', name:'Yday Total', line:{color:'#2ECC71',width:1,dash:'dash'}, visible:false},
+  {x:times, y:ydayUp,    mode:'lines', name:'Yday Up',    line:{color:'#E74C3C',width:1,dash:'dash'}, visible:false},
+  {x:times, y:ydayDown,  mode:'lines', name:'Yday Down',  line:{color:'#1F7784',width:1,dash:'dash'}, visible:false},
+  // Last week (index 6,7,8 - toggled by checkbox)
+  {x:times, y:wkTotal, mode:'lines', name:'Wk Total', line:{color:'#ADFF2F',width:1,dash:'dot'}, visible:false},
+  {x:times, y:wkUp,    mode:'lines', name:'Wk Up',    line:{color:'#FF6984',width:1,dash:'dot'}, visible:false},
+  {x:times, y:wkDown,  mode:'lines', name:'Wk Down',  line:{color:'#00CED1',width:1,dash:'dot'}, visible:false},
+];
+
+Plotly.newPlot('tile-sgwdp', sgwdpTraces,
+  {...DARK, yaxis:{...DARK.yaxis,title:'Gbps'}}, {responsive:true, displayModeBar:false});
+
+function updateSgwdpTile() {
+  const showYday = document.getElementById('cb-yday').checked;
+  const showWk   = document.getElementById('cb-week').checked;
+  Plotly.restyle('tile-sgwdp', {visible: [
+    true, true, true,                          // today always on
+    showYday, showYday, showYday,              // yesterday
+    showWk,   showWk,   showWk,               // last week
+  ]});
+}
 
 Plotly.newPlot('tile-mme-sr', [
   {x:times, y:smooth(noise(99.2,1.2,288)), mode:'lines', name:'MME_PUNE_1', line:{color:'#3b82f6',width:1.5}},

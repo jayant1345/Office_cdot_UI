@@ -330,17 +330,14 @@ _FL = dict(template="plotly_dark", **_COLORS,
                            font=dict(color="#e5e7eb")))
 
 
-def tile_fig_sgwdp():
-    today  = today_str()
-    s, e   = f"{today} 00:00:00", f"{today} 23:59:59"
-    ys, ye = f"{shift_days(today,-1)} 00:00:00", f"{shift_days(today,-1)} 23:59:59"
-    ws, we = f"{shift_days(today,-7)} 00:00:00", f"{shift_days(today,-7)} 23:59:59"
+def tile_fig_sgwdp(compare=None):
+    compare = compare or []
+    today   = today_str()
+    s, e    = f"{today} 00:00:00", f"{today} 23:59:59"
 
     df  = fetch_sgwdp(s, e)
-    ydf = fetch_sgwdp(ys, ye)
-    wdf = fetch_sgwdp(ws, we)
-
     fig = go.Figure()
+
     if not df.empty:
         tot = agg_sgwdp(df)
         for col, nm, color in [
@@ -351,32 +348,37 @@ def tile_fig_sgwdp():
             fig.add_trace(go.Scatter(x=tot["DATETIME"], y=tot[col],
                                      mode="lines", name=nm,
                                      line=dict(width=1.5, color=color)))
-        # Yesterday overlay (dashed)
-        if not ydf.empty:
-            y_tot = agg_sgwdp(ydf)
-            aln   = merge_asof_tol(tot, y_tot)
-            if not all_nan(aln):
-                for col, nm, color in [
-                    ("TOTAL_GBPS", "Yday Total", YDAY_COLORS["TOTAL_GBPS"]),
-                    ("UP_GBPS",    "Yday Up",    YDAY_COLORS["UP_GBPS"]),
-                    ("DOWN_GBPS",  "Yday Down",  YDAY_COLORS["DOWN_GBPS"]),
-                ]:
-                    fig.add_trace(go.Scatter(x=aln["DATETIME"], y=aln[col],
-                                             mode="lines", name=nm,
-                                             line=dict(width=1, color=color, dash="dash")))
-        # Last week overlay (dotted)
-        if not wdf.empty:
-            w_tot = agg_sgwdp(wdf)
-            aln   = merge_asof_tol(tot, w_tot)
-            if not all_nan(aln):
-                for col, nm, color in [
-                    ("TOTAL_GBPS", "Wk Total", WEEK_COLORS["TOTAL_GBPS"]),
-                    ("UP_GBPS",    "Wk Up",    WEEK_COLORS["UP_GBPS"]),
-                    ("DOWN_GBPS",  "Wk Down",  WEEK_COLORS["DOWN_GBPS"]),
-                ]:
-                    fig.add_trace(go.Scatter(x=aln["DATETIME"], y=aln[col],
-                                             mode="lines", name=nm,
-                                             line=dict(width=1, color=color, dash="dot")))
+
+        if "yday" in compare:
+            ys, ye = f"{shift_days(today,-1)} 00:00:00", f"{shift_days(today,-1)} 23:59:59"
+            ydf = fetch_sgwdp(ys, ye)
+            if not ydf.empty:
+                aln = merge_asof_tol(tot, agg_sgwdp(ydf))
+                if not all_nan(aln):
+                    for col, nm, color in [
+                        ("TOTAL_GBPS","Yday Total",YDAY_COLORS["TOTAL_GBPS"]),
+                        ("UP_GBPS",   "Yday Up",   YDAY_COLORS["UP_GBPS"]),
+                        ("DOWN_GBPS", "Yday Down", YDAY_COLORS["DOWN_GBPS"]),
+                    ]:
+                        fig.add_trace(go.Scatter(x=aln["DATETIME"], y=aln[col],
+                                                 mode="lines", name=nm,
+                                                 line=dict(width=1, color=color, dash="dash")))
+
+        if "week" in compare:
+            ws, we = f"{shift_days(today,-7)} 00:00:00", f"{shift_days(today,-7)} 23:59:59"
+            wdf = fetch_sgwdp(ws, we)
+            if not wdf.empty:
+                aln = merge_asof_tol(tot, agg_sgwdp(wdf))
+                if not all_nan(aln):
+                    for col, nm, color in [
+                        ("TOTAL_GBPS","Wk Total",WEEK_COLORS["TOTAL_GBPS"]),
+                        ("UP_GBPS",   "Wk Up",   WEEK_COLORS["UP_GBPS"]),
+                        ("DOWN_GBPS", "Wk Down", WEEK_COLORS["DOWN_GBPS"]),
+                    ]:
+                        fig.add_trace(go.Scatter(x=aln["DATETIME"], y=aln[col],
+                                                 mode="lines", name=nm,
+                                                 line=dict(width=1, color=color, dash="dot")))
+
     fig.update_layout(**_TL, yaxis_title="Gbps"); return fig
 
 
@@ -450,7 +452,8 @@ def expand_link(panel_id):
     )
 
 
-def make_tile(panel_id, title):
+def make_tile(panel_id, title, controls=None):
+    body_height = "calc(100% - 68px)" if controls else "calc(100% - 42px)"
     return dbc.Card([
         dbc.CardHeader(
             dbc.Row([
@@ -460,32 +463,53 @@ def make_tile(panel_id, title):
             ], align="center", className="g-0"),
             className="bg-dark py-2",
         ),
+        # Optional compact controls bar (checkboxes / radio buttons)
+        html.Div(controls, style={
+            "padding": "2px 10px",
+            "borderBottom": "1px solid #374151",
+            "background": "#0f172a",
+        }) if controls else None,
         dbc.CardBody(
             dcc.Graph(id=f"tile-{panel_id}",
                       config={"displayModeBar": False},
                       style={"height": "100%", "width": "100%"}),
-            style={"padding": "4px", "height": "calc(100% - 42px)"},
+            style={"padding": "4px", "height": body_height},
         ),
     ], className="h-100 border-secondary")
 
 # ═══════════════════════════════════════════════════════════════
 #  TILE LAYOUT
 # ═══════════════════════════════════════════════════════════════
+_SGWDP_COMPARE = dcc.Checklist(
+    id="sgwdp-tile-compare",
+    options=[
+        {"label": " Yesterday", "value": "yday"},
+        {"label": " Last Week", "value": "week"},
+    ],
+    value=[],
+    inline=True,
+    inputStyle={"marginRight": "3px", "marginLeft": "10px",
+                "cursor": "pointer", "accentColor": "#2563eb"},
+    labelStyle={"fontSize": "0.72rem", "color": "#9ca3af",
+                "cursor": "pointer", "marginRight": "2px"},
+)
+
 def get_tile_layout():
     return html.Div([
         html.H5("Network Monitoring Dashboard",
                 className="text-center text-white py-2 mb-1",
                 style={"background": "#111827"}),
         dbc.Row([
-            dbc.Col(make_tile("sgwdp",    "SGWDP Traffic + Alarm"),   width=6,
+            dbc.Col(make_tile("sgwdp",  "SGWDP Traffic + Alarm",
+                              controls=_SGWDP_COMPARE),            width=6,
                     style={"height": "calc(50vh - 40px)"}, className="mb-2"),
-            dbc.Col(make_tile("mme-sr",   "MME Success Rate"),          width=6,
+            dbc.Col(make_tile("mme-sr", "MME Success Rate"),        width=6,
                     style={"height": "calc(50vh - 40px)"}, className="mb-2"),
         ], className="g-2 px-2"),
         dbc.Row([
-            dbc.Col(make_tile("mme-data", "MME System Metrics"),        width=6,
+            dbc.Col(make_tile("mme-data", "MME System Metrics"),       width=6,
                     style={"height": "calc(50vh - 40px)"}),
-            dbc.Col(make_tile("nokia",    "Nokia Router Throughput"),   width=6,
+            dbc.Col(make_tile("nokia",    "Nokia Router Throughput"),  width=6,
                     style={"height": "calc(50vh - 40px)"}),
         ], className="g-2 px-2"),
         dcc.Interval(id="tile-refresh", interval=180_000, n_intervals=0),
@@ -747,8 +771,10 @@ def router(pathname):
 # ─────────────────────────────────────────
 #  TILE REFRESH
 # ─────────────────────────────────────────
-@callback(Output("tile-sgwdp",    "figure"), Input("tile-refresh", "n_intervals"))
-def _t_sgwdp(_):    return tile_fig_sgwdp()
+@callback(Output("tile-sgwdp", "figure"),
+          [Input("tile-refresh", "n_intervals"),
+           Input("sgwdp-tile-compare", "value")])
+def _t_sgwdp(_, compare): return tile_fig_sgwdp(compare)
 
 @callback(Output("tile-mme-sr",   "figure"), Input("tile-refresh", "n_intervals"))
 def _t_mme_sr(_):   return tile_fig_mme_sr()
