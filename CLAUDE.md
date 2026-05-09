@@ -6,13 +6,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A suite of **Plotly Dash** monitoring dashboards for telecom network operations. All applications live as self-contained Jupyter notebooks — there is no separate build system or package manager.
 
-## Running Applications
+## Running the Unified Dashboard
 
-Each notebook is an independent Dash app. To run one, execute all cells in the notebook. The Dash server starts at the bottom cell:
+`dashboard.py` is the primary entry point — it combines all four panels into one app on **port 8800**:
 
-```python
-app.run(port=<PORT>, host="10.135.9.60")
+```bash
+python dashboard.py
 ```
+
+Tile view (2×2 grid) auto-refreshes every 3 minutes. Each tile has an **Expand** button that navigates to the full dashboard for that panel (with complete sidebar controls). A **Back to Dashboard** button returns to the tile grid.
+
+## Running Individual Notebooks
+
+Each notebook is also a standalone Dash app. Execute all cells; the server starts at the bottom cell.
 
 | Notebook | Port | Purpose |
 |---|---|---|
@@ -30,6 +36,7 @@ dash-bootstrap-components
 plotly
 pandas
 mysql-connector-python
+python-dateutil
 ```
 
 No `requirements.txt` exists — install manually if setting up a new environment.

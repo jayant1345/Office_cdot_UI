@@ -2,7 +2,23 @@
 
 A suite of real-time Plotly Dash dashboards for telecom network operations monitoring, covering MME success rates, SGW-DP traffic, and Nokia router throughput.
 
-## Dashboards
+## Unified Dashboard (recommended)
+
+`dashboard.py` combines all four panels into a single app running on **port 8800**.
+
+- **Tile view** — 2×2 grid showing all panels live, auto-refreshes every 3 minutes
+- **Expand** — click the Expand button on any tile to open that dashboard full-screen with its full sidebar controls
+- **Back to Dashboard** — returns to the tile grid from any expanded panel
+
+```bash
+.venv\Scripts\activate
+python dashboard.py
+# open http://10.135.9.60:8800
+```
+
+## Individual Notebooks
+
+Each notebook is a standalone Dash app (independent of the unified dashboard).
 
 | Notebook | Port | Description |
 |---|---|---|
@@ -18,12 +34,12 @@ Install dependencies into the virtual environment:
 
 ```bash
 .venv\Scripts\activate
-pip install dash dash-bootstrap-components plotly pandas mysql-connector-python
+pip install dash dash-bootstrap-components plotly pandas mysql-connector-python python-dateutil
 ```
 
-## Running a Dashboard
+## Running an Individual Notebook
 
-Open the desired notebook in Jupyter and run all cells. The Dash server starts automatically at the bottom cell. Each notebook is an independent application — multiple can run simultaneously on their respective ports.
+Open the desired notebook in Jupyter and run all cells. The Dash server starts automatically at the bottom cell.
 
 ```bash
 jupyter notebook
