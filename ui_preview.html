@@ -287,10 +287,23 @@ const DARK = {
 };
 
 // ─── Tile charts ────────────────────────────────────────────────────
+// SGWDP tile: Today (solid) + Yesterday (dashed) + Last Week (dotted)
+const todayTotal = smooth(noise(18,4,288));
+const todayUp    = smooth(noise(10,3,288));
+const todayDown  = smooth(noise(8,3,288));
 Plotly.newPlot('tile-sgwdp', [
-  {x:times, y:smooth(noise(18,4,288)), mode:'lines', name:'Total Gbps', line:{color:'#22c55e',width:1.5}},
-  {x:times, y:smooth(noise(10,3,288)), mode:'lines', name:'Up Gbps',    line:{color:'#ef4444',width:1.5}},
-  {x:times, y:smooth(noise(8,3,288)),  mode:'lines', name:'Down Gbps',  line:{color:'#1F7784',width:1.5}},
+  // Today
+  {x:times, y:todayTotal, mode:'lines', name:'Today Total', line:{color:'#22c55e', width:1.5}},
+  {x:times, y:todayUp,    mode:'lines', name:'Today Up',    line:{color:'#ef4444', width:1.5}},
+  {x:times, y:todayDown,  mode:'lines', name:'Today Down',  line:{color:'#1F7784', width:1.5}},
+  // Yesterday (dashed)
+  {x:times, y:smooth(noise(17.2,4,288)), mode:'lines', name:'Yday Total', line:{color:'#2ECC71', width:1, dash:'dash'}},
+  {x:times, y:smooth(noise(9.5,3,288)),  mode:'lines', name:'Yday Up',    line:{color:'#E74C3C', width:1, dash:'dash'}},
+  {x:times, y:smooth(noise(7.8,3,288)),  mode:'lines', name:'Yday Down',  line:{color:'#1F7784', width:1, dash:'dash'}},
+  // Last week (dotted)
+  {x:times, y:smooth(noise(16.5,5,288)), mode:'lines', name:'Wk Total',  line:{color:'#ADFF2F', width:1, dash:'dot'}},
+  {x:times, y:smooth(noise(9.0,3,288)),  mode:'lines', name:'Wk Up',     line:{color:'#FF6984', width:1, dash:'dot'}},
+  {x:times, y:smooth(noise(7.5,3,288)),  mode:'lines', name:'Wk Down',   line:{color:'#00CED1', width:1, dash:'dot'}},
 ], {...DARK, yaxis:{...DARK.yaxis,title:'Gbps'}}, {responsive:true, displayModeBar:false});
 
 Plotly.newPlot('tile-mme-sr', [
