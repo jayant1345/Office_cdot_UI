@@ -986,10 +986,12 @@ def sr_table(mmes, sd, ed, t0, t1, n):
 @callback(
     [Output("md-mme","options"), Output("md-mme","value")],
     Input("md-dates","start_date"),
+    State("md-mme","value"),
 )
-def md_refresh_mmes(sd):
+def md_refresh_mmes(sd, current_val):
     opts  = get_mme_options(sd)
-    value = opts[0]["value"] if opts else None
+    valid = {o["value"] for o in opts}
+    value = current_val if current_val in valid else (opts[0]["value"] if opts else None)
     return opts, value
 
 
