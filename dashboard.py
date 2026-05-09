@@ -306,12 +306,28 @@ def fetch_nokia(start_dt, end_dt):
         logger.error(f"Nokia fetch: {e}"); return pd.DataFrame()
 
 # ═══════════════════════════════════════════════════════════════
-#  TILE QUICK-FETCH FIGURES
+#  CHART STYLE CONSTANTS
 # ═══════════════════════════════════════════════════════════════
-_TL = dict(template="plotly_dark",
+_COLORS = dict(
+    paper_bgcolor="#1f2937", plot_bgcolor="#0f172a",
+    font=dict(color="#9ca3af"),
+    xaxis=dict(gridcolor="#374151", color="#6b7280", zerolinecolor="#374151"),
+    yaxis=dict(gridcolor="#374151", color="#6b7280", zerolinecolor="#374151"),
+)
+
+# Tile layout (compact, no axis titles)
+_TL = dict(template="plotly_dark", **_COLORS,
            margin=dict(l=30, r=10, t=10, b=30),
-           legend=dict(orientation="h", y=1.05, font=dict(size=9)),
-           font=dict(size=10))
+           legend=dict(orientation="h", y=1.05, font=dict(size=9, color="#9ca3af")),
+           font=dict(size=10, color="#9ca3af"))
+
+# Full-panel layout base (adds hover + larger font)
+_FL = dict(template="plotly_dark", **_COLORS,
+           legend=dict(orientation="h", y=1.04, font=dict(color="#9ca3af")),
+           font=dict(color="#9ca3af"),
+           hovermode="x unified",
+           hoverlabel=dict(bgcolor="#1f2937", bordercolor="#374151",
+                           font=dict(color="#e5e7eb")))
 
 
 def tile_fig_sgwdp():
@@ -828,9 +844,9 @@ def sg_chart(_, ports, sd, ed, t0, t1, compare, astate):
                 fig.add_trace(go.Scatter(x=p["DATETIME"], y=p[col],
                                          mode="lines+markers", name=f"{port}-{col}"))
 
-    fig.update_layout(template="plotly_dark", title="SGWDP Traffic Monitor",
+    fig.update_layout(**_FL, title="SGWDP Traffic Monitor",
                       xaxis_title="Time", yaxis_title="Gbps",
-                      legend=dict(orientation="h", y=1.02))
+                      legend=dict(orientation="h", y=1.02, font=dict(color="#9ca3af")))
     return fig, msg, status_cls, astate, alarm_trigger, stop_style
 
 
@@ -950,9 +966,9 @@ def sr_chart(_, mmes, sd, ed, t0, t1, compare):
                 fig.add_trace(go.Scatter(x=ov["DATETIME"], y=ov["OVERLAY_SR"],
                     mode="lines", line=dict(dash="dot"), name=f"{mme} (Wk)"))
 
-    fig.update_layout(template="plotly_dark", title="MME Success Rate",
+    fig.update_layout(**_FL, title="MME Success Rate",
                       xaxis_title="Time", yaxis_title="Success Rate (%)",
-                      legend=dict(orientation="h", y=1.02))
+                      legend=dict(orientation="h", y=1.02, font=dict(color="#9ca3af")))
     return fig
 
 
@@ -1019,15 +1035,17 @@ def md_chart(_, sd, ed, t0, t1, param, mme):
     df[param] = pd.to_numeric(df[param], errors="coerce")
     if df.empty:
         fig = px.line(title="No Data Available", template="plotly_dark")
-        fig.update_layout(height=600); return fig
+        fig.update_layout(**_FL, height=600); return fig
     s_d = pd.to_datetime(s).strftime("%d-%b-%Y %H:%M:%S")
     e_d = pd.to_datetime(e).strftime("%d-%b-%Y %H:%M:%S")
     fig = px.line(df, x="Time", y=param, markers=True, template="plotly_dark")
     fig.update_layout(
+        **_FL,
         title={"text": f"<b>{param} — {mme}</b><br>"
                        f"<span style='font-size:0.8em;color:gray'>{s_d} → {e_d}</span>",
                "x": 0.5, "xanchor": "center"},
-        height=600, yaxis=dict(title=param), xaxis=dict(title="Time"),
+        height=600, yaxis=dict(title=param, gridcolor="#374151", color="#6b7280"),
+        xaxis=dict(title="Time", gridcolor="#374151", color="#6b7280"),
         showlegend=False, margin=dict(l=40,r=20,t=80,b=40),
     )
     return fig
@@ -1080,8 +1098,9 @@ def nk_chart(_, ports, sd, ed, t0, t1, metric):
     fig = px.line(data, x="TIME", y=metric, color="PORT/LAG", markers=True,
                   labels={metric: label, "TIME": "Time"},
                   hover_data={metric: ":.2f"}, template="plotly_dark")
-    fig.update_layout(yaxis_title=label, hovermode="closest",
-                      legend=dict(orientation="h", y=1.02, x=0))
+    fig.update_layout(**_FL, yaxis_title=label,
+                      legend=dict(orientation="h", y=1.02, x=0,
+                                  font=dict(color="#9ca3af")))
     return fig, title
 
 

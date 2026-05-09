@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Network Monitoring Dashboard — UI Preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { background:#111827; color:#fff; font-family:'Segoe UI',sans-serif; margin:0; }
+  .tile-card { background:#1f2937; border:1px solid #374151 !important; border-radius:8px; overflow:hidden; height:100%; }
+  .tile-header { background:#0f172a; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #374151; }
+  .tile-header h6 { margin:0; font-size:.85rem; color:#e5e7eb; }
+  .tile-body { padding:4px; height:calc(100% - 42px); }
+  .sidebar { background:#1e293b; width:220px; min-width:220px; height:100vh; overflow-y:auto; padding:14px; border-right:1px solid #374151; }
+  .sidebar label { font-size:.8rem; color:#9ca3af; margin-top:10px; display:block; }
+  .sidebar .form-control, .sidebar .form-select { background:#0f172a; border:1px solid #374151; color:#e5e7eb; font-size:.8rem; }
+  .sidebar hr { border-color:#374151; }
+  .main-panel { flex:1; overflow-y:auto; padding:12px; }
+  .page { display:none; }
+  .page.active { display:flex; flex-direction:column; height:100vh; }
+  #tile-page { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+  #tile-page.hidden { display:none; }
+  .back-btn { background:#374151; border:none; color:#e5e7eb; padding:4px 14px; border-radius:6px; font-size:.8rem; cursor:pointer; margin-bottom:10px; }
+  .back-btn:hover { background:#4b5563; }
+  .expand-btn { background:#2563eb; border:none; color:#fff; padding:2px 10px; border-radius:5px; font-size:.75rem; cursor:pointer; }
+  .expand-btn:hover { background:#1d4ed8; }
+  .status-ok { background:#064e3b; border:1px solid #065f46; border-radius:6px; padding:5px 10px; font-size:.75rem; text-align:center; color:#6ee7b7; margin-bottom:8px; }
+  .status-alarm { background:#7f1d1d; border:1px solid #991b1b; border-radius:6px; padding:5px 10px; font-size:.75rem; text-align:center; color:#fca5a5; margin-bottom:8px; }
+  .panel-title { background:#0f172a; text-align:center; padding:10px; font-size:1rem; font-weight:600; border-radius:6px; margin-bottom:10px; }
+  .check-label { font-size:.8rem; color:#9ca3af; display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .grid-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1; min-height:0; padding:0 10px 10px; }
+  .grid-cell { min-height:0; }
+  .dashboard-header { background:#0f172a; text-align:center; padding:8px; font-size:1rem; font-weight:600; border-bottom:1px solid #374151; }
+  .full-layout { display:flex; flex:1; min-height:0; }
+  .input-dark { background:#0f172a; border:1px solid #374151; color:#e5e7eb; border-radius:5px; padding:4px 8px; font-size:.8rem; width:100%; }
+  .dropdown-dark { background:#0f172a; border:1px solid #374151; color:#e5e7eb; border-radius:5px; padding:4px 8px; font-size:.8rem; width:100%; }
+  .btn-secondary-sm { background:#374151; border:none; color:#e5e7eb; padding:4px 12px; border-radius:5px; font-size:.8rem; cursor:pointer; }
+  .btn-primary-sm { background:#2563eb; border:none; color:#fff; padding:4px 12px; border-radius:5px; font-size:.8rem; cursor:pointer; }
+  .table-dark-custom { font-size:.75rem; }
+  .table-dark-custom th { background:#1f2937; color:#9ca3af; }
+  .table-dark-custom td { background:#111827; color:#e5e7eb; border-color:#374151; }
+  .alarm-test-btn { background:#d97706; border:none; color:#fff; padding:4px 10px; border-radius:5px; font-size:.75rem; width:100%; margin-bottom:5px; cursor:pointer; }
+  .alarm-stop-btn { background:#dc2626; border:none; color:#fff; padding:4px 10px; border-radius:5px; font-size:.75rem; width:100%; margin-bottom:8px; cursor:pointer; display:none; }
+  .radio-group label { font-size:.8rem; color:#9ca3af; display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TILE PAGE ═══════════════ -->
+<div id="tile-page">
+  <div class="dashboard-header">Network Monitoring Dashboard</div>
+  <div class="grid-row" style="padding-top:10px;">
+    <!-- SGWDP Tile -->
+    <div class="grid-cell">
+      <div class="tile-card">
+        <div class="tile-header">
+          <h6>🔊 SGWDP Traffic + Alarm</h6>
+          <button class="expand-btn" onclick="showPanel('sgwdp')">Expand ▶</button>
+        </div>
+        <div class="tile-body"><div id="tile-sgwdp" style="height:100%;"></div></div>
+      </div>
+    </div>
+    <!-- MME SR Tile -->
+    <div class="grid-cell">
+      <div class="tile-card">
+        <div class="tile-header">
+          <h6>📈 MME Success Rate</h6>
+          <button class="expand-btn" onclick="showPanel('mme-sr')">Expand ▶</button>
+        </div>
+        <div class="tile-body"><div id="tile-mme-sr" style="height:100%;"></div></div>
+      </div>
+    </div>
+    <!-- MME Data Tile -->
+    <div class="grid-cell">
+      <div class="tile-card">
+        <div class="tile-header">
+          <h6>📊 MME System Metrics</h6>
+          <button class="expand-btn" onclick="showPanel('mme-data')">Expand ▶</button>
+        </div>
+        <div class="tile-body"><div id="tile-mme-data" style="height:100%;"></div></div>
+      </div>
+    </div>
+    <!-- Nokia Tile -->
+    <div class="grid-cell">
+      <div class="tile-card">
+        <div class="tile-header">
+          <h6>🔌 Nokia Router Throughput</h6>
+          <button class="expand-btn" onclick="showPanel('nokia')">Expand ▶</button>
+        </div>
+        <div class="tile-body"><div id="tile-nokia" style="height:100%;"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SGWDP FULL PANEL ═══════════════ -->
+<div id="panel-sgwdp" class="page">
+  <div style="padding:8px 12px 0;">
+    <button class="back-btn" onclick="showTiles()">◀ Back to Dashboard</button>
+  </div>
+  <div class="full-layout">
+    <div class="sidebar">
+      <div style="font-weight:600;font-size:.9rem;text-align:center;margin-bottom:10px;">SGWDP Filters</div>
+      <div class="status-ok">✅ Data Active (last: 2 min ago)</div>
+      <button class="alarm-test-btn">🔊 Test Alarm</button>
+      <button class="alarm-stop-btn" id="stop-alarm-btn">🔕 Stop &amp; Ack Alarm</button>
+      <label>Select SGWDP:</label>
+      <select class="dropdown-dark" multiple style="height:80px;">
+        <option selected>All Ports</option>
+        <option>SGWDP_1</option><option>SGWDP_2</option>
+        <option>SGWDP_3</option><option>SGWDP_4</option>
+      </select>
+      <label>Date Range</label>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <span style="font-size:.7rem;color:#6b7280;display:block;text-align:center;">to</span>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <label>Start Time</label>
+      <input type="time" class="input-dark" value="00:00">
+      <label>End Time</label>
+      <input type="time" class="input-dark" value="23:59" style="margin-bottom:10px;">
+      <hr>
+      <div style="font-size:.8rem;color:#9ca3af;margin-bottom:4px;">Compare:</div>
+      <div class="check-label"><input type="checkbox"> Yesterday</div>
+      <div class="check-label"><input type="checkbox"> Last Week</div>
+      <small style="color:#6b7280;font-size:.7rem;">Overlays align by time-of-day ±120s.</small>
+    </div>
+    <div class="main-panel">
+      <div class="panel-title">SGWDP Traffic Monitor</div>
+      <div id="full-sgwdp" style="height:72vh;"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn-secondary-sm">Show/Hide Data</button>
+        <button class="btn-primary-sm">Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MME SR FULL PANEL ═══════════════ -->
+<div id="panel-mme-sr" class="page">
+  <div style="padding:8px 12px 0;">
+    <button class="back-btn" onclick="showTiles()">◀ Back to Dashboard</button>
+  </div>
+  <div class="full-layout">
+    <div class="sidebar">
+      <div style="font-weight:600;font-size:.9rem;text-align:center;margin-bottom:10px;">MME SR Filters</div>
+      <label>Select MME:</label>
+      <select class="dropdown-dark" multiple style="height:80px;">
+        <option selected>All MMEs</option>
+        <option>MME_PUNE_1</option><option>MME_PUNE_2</option>
+        <option>MME_MUM_1</option>
+      </select>
+      <label>Date Range</label>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <span style="font-size:.7rem;color:#6b7280;display:block;text-align:center;">to</span>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <label>Start Time</label>
+      <input type="time" class="input-dark" value="00:00">
+      <label>End Time</label>
+      <input type="time" class="input-dark" value="23:59" style="margin-bottom:10px;">
+      <hr>
+      <div style="font-size:.8rem;color:#9ca3af;margin-bottom:4px;">Compare:</div>
+      <div class="check-label"><input type="checkbox"> Yesterday</div>
+      <div class="check-label"><input type="checkbox"> Last Week</div>
+      <small style="color:#6b7280;font-size:.7rem;">Overlays align by time-of-day (HH:MM:SS).</small>
+    </div>
+    <div class="main-panel">
+      <div class="panel-title">MME Success Rate Timeline</div>
+      <div id="full-mme-sr" style="height:72vh;"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn-secondary-sm">Show/Hide Data</button>
+        <button class="btn-primary-sm">Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MME DATA FULL PANEL ═══════════════ -->
+<div id="panel-mme-data" class="page">
+  <div style="padding:8px 12px 0;">
+    <button class="back-btn" onclick="showTiles()">◀ Back to Dashboard</button>
+  </div>
+  <div class="full-layout">
+    <div class="sidebar">
+      <div style="font-weight:600;font-size:.9rem;text-align:center;margin-bottom:10px;">MME Data Filters</div>
+      <label>Parameter:</label>
+      <select class="dropdown-dark">
+        <option>Active IMSIs</option><option>IMSIs Attached</option>
+        <option>Sessions</option><option>Bearers</option>
+        <option>eNodeBs Connected</option><option>Paging Requests</option>
+        <option>GBR Bearers</option><option>Visited IMSIs</option>
+      </select>
+      <label>Date Range</label>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <span style="font-size:.7rem;color:#6b7280;display:block;text-align:center;">to</span>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <label>Start Time</label>
+      <input type="time" class="input-dark" value="00:00">
+      <label>End Time</label>
+      <input type="time" class="input-dark" value="23:59">
+      <small style="color:#6b7280;font-size:.7rem;display:block;margin-top:8px;">Cross-month ranges handled automatically.</small>
+    </div>
+    <div class="main-panel">
+      <div class="panel-title">MME System Metrics</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div>
+          <label style="font-size:.8rem;color:#9ca3af;margin:0;">Select MME:</label>
+          <select class="dropdown-dark" style="width:160px;">
+            <option>MME_PUNE_1</option><option>MME_PUNE_2</option><option>MME_MUM_1</option>
+          </select>
+        </div>
+        <small style="color:#6b7280;font-size:.75rem;">Table: mme_0526_report_dt</small>
+      </div>
+      <div id="full-mme-data" style="height:68vh;"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn-primary-sm">Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ NOKIA FULL PANEL ═══════════════ -->
+<div id="panel-nokia" class="page">
+  <div style="padding:8px 12px 0;">
+    <button class="back-btn" onclick="showTiles()">◀ Back to Dashboard</button>
+  </div>
+  <div class="full-layout">
+    <div class="sidebar">
+      <div style="font-weight:600;font-size:.9rem;text-align:center;margin-bottom:10px;">Nokia Filters</div>
+      <label>Select PORT/LAG:</label>
+      <select class="dropdown-dark" multiple style="height:100px;">
+        <option selected>All Lags</option>
+        <option>TOTAL_4G_TRAFFIC_Nokia</option><option>TOTAL_NOKIA_TCS</option>
+        <option>SHB_PUNE_LAG11</option><option>SRT_PUNE_LAG7</option>
+        <option>SHB_TCS_LAG23</option><option>SHB_SRT_LAG1</option>
+      </select>
+      <hr>
+      <div style="font-size:.8rem;color:#9ca3af;margin-bottom:6px;font-weight:600;">Metric:</div>
+      <div class="radio-group">
+        <label><input type="radio" name="metric" checked> Traffic Total Speed (Mbps)</label>
+        <label><input type="radio" name="metric"> Traffic Total Volume (MB)</label>
+      </div>
+      <hr>
+      <label>Date Range</label>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <span style="font-size:.7rem;color:#6b7280;display:block;text-align:center;">to</span>
+      <input type="date" class="input-dark" value="2026-05-09">
+      <label>Start Time</label>
+      <input type="time" class="input-dark" value="00:00">
+      <label>End Time</label>
+      <input type="time" class="input-dark" value="23:59">
+    </div>
+    <div class="main-panel">
+      <div class="panel-title" id="nokia-title">NOKIA ROUTER — Traffic Total Speed (Mbps)</div>
+      <div id="full-nokia" style="height:72vh;"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn-secondary-sm">Show/Hide Data</button>
+        <button class="btn-primary-sm">Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Sample data generators ────────────────────────────────────────
+function makeTime(h, step, n) {
+  return Array.from({length:n}, (_,i) => {
+    const d = new Date(2026,4,9,h,0,0);
+    d.setMinutes(d.getMinutes() + i*step);
+    return d.toTimeString().slice(0,8);
+  });
+}
+function noise(base, amp, n) {
+  return Array.from({length:n}, () => base + (Math.random()-0.5)*amp);
+}
+function smooth(arr) {
+  return arr.map((v,i,a) => i>0 ? (v*0.6 + a[i-1]*0.4) : v);
+}
+
+const times = makeTime(0,5,288); // every 5 min for 24h
+const DARK = {
+  paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+  font:{color:'#9ca3af', size:10},
+  xaxis:{gridcolor:'#1f2937', color:'#6b7280'},
+  yaxis:{gridcolor:'#1f2937', color:'#6b7280'},
+  legend:{orientation:'h', y:1.08, font:{size:9}},
+  margin:{l:40,r:10,t:10,b:30}
+};
+
+// ─── Tile charts ────────────────────────────────────────────────────
+Plotly.newPlot('tile-sgwdp', [
+  {x:times, y:smooth(noise(18,4,288)), mode:'lines', name:'Total Gbps', line:{color:'#22c55e',width:1.5}},
+  {x:times, y:smooth(noise(10,3,288)), mode:'lines', name:'Up Gbps',    line:{color:'#ef4444',width:1.5}},
+  {x:times, y:smooth(noise(8,3,288)),  mode:'lines', name:'Down Gbps',  line:{color:'#1F7784',width:1.5}},
+], {...DARK, yaxis:{...DARK.yaxis,title:'Gbps'}}, {responsive:true, displayModeBar:false});
+
+Plotly.newPlot('tile-mme-sr', [
+  {x:times, y:smooth(noise(99.2,1.2,288)), mode:'lines', name:'MME_PUNE_1', line:{color:'#3b82f6',width:1.5}},
+  {x:times, y:smooth(noise(98.8,1.5,288)), mode:'lines', name:'MME_PUNE_2', line:{color:'#f59e0b',width:1.5}},
+  {x:times, y:smooth(noise(99.5,0.8,288)), mode:'lines', name:'MME_MUM_1',  line:{color:'#a78bfa',width:1.5}},
+], {...DARK, yaxis:{...DARK.yaxis,title:'SR (%)'}}, {responsive:true, displayModeBar:false});
+
+Plotly.newPlot('tile-mme-data', [
+  {x:times, y:smooth(noise(42000,3000,288)), mode:'lines', name:'MME_PUNE_1', line:{color:'#06b6d4',width:1.5}},
+  {x:times, y:smooth(noise(38000,2500,288)), mode:'lines', name:'MME_PUNE_2', line:{color:'#f97316',width:1.5}},
+], {...DARK, yaxis:{...DARK.yaxis,title:'Active IMSIs'}}, {responsive:true, displayModeBar:false});
+
+Plotly.newPlot('tile-nokia', [
+  {x:times, y:smooth(noise(9800,800,288)), mode:'lines', name:'TOTAL_4G_Nokia',  line:{color:'#22c55e',width:1.5}},
+  {x:times, y:smooth(noise(5500,600,288)), mode:'lines', name:'SHB_PUNE_LAG11',  line:{color:'#3b82f6',width:1.5}},
+  {x:times, y:smooth(noise(4300,500,288)), mode:'lines', name:'SRT_PUNE_LAG7',   line:{color:'#f59e0b',width:1.5}},
+], {...DARK, yaxis:{...DARK.yaxis,title:'Mbps'}}, {responsive:true, displayModeBar:false});
+
+// ─── Full panel charts ───────────────────────────────────────────────
+const FULL_DARK = {
+  paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'#0f172a',
+  font:{color:'#9ca3af', size:11},
+  xaxis:{gridcolor:'#1f2937', color:'#6b7280', title:'Time'},
+  yaxis:{gridcolor:'#1f2937', color:'#6b7280'},
+  legend:{orientation:'h', y:1.04},
+  margin:{l:55,r:15,t:20,b:45},
+  hovermode:'x unified'
+};
+
+Plotly.newPlot('full-sgwdp', [
+  {x:times, y:smooth(noise(18,4,288)), mode:'lines+markers', name:'All Ports - Total', line:{color:'#22c55e'}, marker:{size:3}},
+  {x:times, y:smooth(noise(10,3,288)), mode:'lines+markers', name:'All Ports - Up',    line:{color:'#ef4444'}, marker:{size:3}},
+  {x:times, y:smooth(noise(8,3,288)),  mode:'lines+markers', name:'All Ports - Down',  line:{color:'#1F7784'}, marker:{size:3}},
+  {x:times, y:smooth(noise(17.5,4,288)), mode:'lines', name:'Yesterday - Total', line:{color:'#ADFF2F',dash:'dash',width:1.2}},
+], {...FULL_DARK, yaxis:{...FULL_DARK.yaxis,title:'Gbps'}}, {responsive:true});
+
+Plotly.newPlot('full-mme-sr', [
+  {x:times, y:smooth(noise(99.2,1.2,288)), mode:'lines+markers', name:'MME_PUNE_1',         line:{color:'#3b82f6'}, marker:{size:3}},
+  {x:times, y:smooth(noise(98.8,1.5,288)), mode:'lines+markers', name:'MME_PUNE_2',         line:{color:'#f59e0b'}, marker:{size:3}},
+  {x:times, y:smooth(noise(99.5,0.8,288)), mode:'lines+markers', name:'MME_MUM_1',          line:{color:'#a78bfa'}, marker:{size:3}},
+  {x:times, y:smooth(noise(99.0,1.3,288)), mode:'lines',         name:'MME_PUNE_1 (Yday)', line:{color:'#93c5fd',dash:'dash',width:1.2}},
+], {...FULL_DARK, yaxis:{...FULL_DARK.yaxis,title:'Success Rate (%)'}}, {responsive:true});
+
+Plotly.newPlot('full-mme-data', [
+  {x:times, y:smooth(noise(42000,3000,288)), mode:'lines+markers', name:'MME_PUNE_1', line:{color:'#06b6d4'}, marker:{size:3}},
+], {...FULL_DARK, title:{text:'<b>Number_of_IMSIs_Active — MME_PUNE_1</b>', x:0.5, font:{size:13,color:'#e5e7eb'}},
+    yaxis:{...FULL_DARK.yaxis,title:'Active IMSIs'}}, {responsive:true});
+
+Plotly.newPlot('full-nokia', [
+  {x:times, y:smooth(noise(9800,800,288)),  mode:'lines+markers', name:'TOTAL_4G_Nokia',  line:{color:'#22c55e'}, marker:{size:3}},
+  {x:times, y:smooth(noise(11200,900,288)), mode:'lines+markers', name:'TOTAL_NOKIA_TCS', line:{color:'#f97316'}, marker:{size:3}},
+  {x:times, y:smooth(noise(5500,600,288)),  mode:'lines+markers', name:'SHB_PUNE_LAG11',  line:{color:'#3b82f6'}, marker:{size:3}},
+  {x:times, y:smooth(noise(4300,500,288)),  mode:'lines+markers', name:'SRT_PUNE_LAG7',   line:{color:'#f59e0b'}, marker:{size:3}},
+  {x:times, y:smooth(noise(1400,300,288)),  mode:'lines+markers', name:'SHB_TCS_LAG23',   line:{color:'#a78bfa'}, marker:{size:3}},
+], {...FULL_DARK, yaxis:{...FULL_DARK.yaxis,title:'Speed (Mbps)'}}, {responsive:true});
+
+// ─── Navigation ─────────────────────────────────────────────────────
+function showPanel(id) {
+  document.getElementById('tile-page').classList.add('hidden');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  // Resize charts so they fill their new space
+  ['full-sgwdp','full-mme-sr','full-mme-data','full-nokia'].forEach(Plotly.Plots && Plotly.relayout ? c => {
+    try { Plotly.relayout(c, {autosize:true}); } catch(e){}
+  } : ()=>{});
+  window.dispatchEvent(new Event('resize'));
+}
+
+function showTiles() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tile-page').classList.remove('hidden');
+  window.dispatchEvent(new Event('resize'));
+}
+</script>
+</body>
+</html>

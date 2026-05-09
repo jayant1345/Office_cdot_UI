@@ -1,0 +1,201 @@
+/* ── Global background ─────────────────────────────────────────── */
+html, body, #_dash-app-content, .container-fluid {
+  background-color: #111827 !important;
+  color: #e5e7eb !important;
+}
+
+/* ── Tile page wrapper ─────────────────────────────────────────── */
+[style*="background: #111827"],
+[style*="background:#111827"] {
+  background-color: #111827 !important;
+}
+
+/* ── Dashboard header bar ──────────────────────────────────────── */
+h5.text-center, h4.text-center, h1.text-center {
+  color: #e5e7eb !important;
+}
+
+/* ── Tile cards ────────────────────────────────────────────────── */
+.card {
+  background-color: #1f2937 !important;
+  border-color: #374151 !important;
+}
+.card-header {
+  background-color: #0f172a !important;
+  border-bottom: 1px solid #374151 !important;
+  padding: 8px 12px !important;
+}
+.card-body {
+  background-color: #1f2937 !important;
+  padding: 4px !important;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────── */
+.bg-dark {
+  background-color: #0f172a !important;
+}
+div[style*="background:#212529"],
+div[style*="background: #212529"] {
+  background-color: #1e293b !important;
+}
+
+/* ── Main content area ─────────────────────────────────────────── */
+.bg-secondary {
+  background-color: #1a2332 !important;
+}
+
+/* ── Dropdowns ─────────────────────────────────────────────────── */
+.Select-control, .Select-menu-outer,
+.dash-dropdown .Select-control {
+  background-color: #0f172a !important;
+  border-color: #374151 !important;
+  color: #e5e7eb !important;
+}
+.Select-value-label, .Select-placeholder {
+  color: #e5e7eb !important;
+}
+.VirtualizedSelectOption {
+  background-color: #1f2937 !important;
+  color: #e5e7eb !important;
+}
+.VirtualizedSelectFocusedOption {
+  background-color: #2563eb !important;
+  color: #fff !important;
+}
+
+/* ── Date picker ───────────────────────────────────────────────── */
+.DateInput_input {
+  background-color: #0f172a !important;
+  color: #e5e7eb !important;
+  border-bottom: 1px solid #374151 !important;
+  font-size: .82rem !important;
+}
+.DateRangePickerInput {
+  background-color: #0f172a !important;
+  border: 1px solid #374151 !important;
+  border-radius: 5px !important;
+}
+.CalendarDay__selected, .CalendarDay__selected:hover {
+  background: #2563eb !important;
+  border-color: #1d4ed8 !important;
+}
+.DayPickerNavigation_button {
+  color: #e5e7eb !important;
+}
+.CalendarMonthGrid, .CalendarMonth, .DayPicker {
+  background: #1f2937 !important;
+}
+.CalendarDay__default {
+  background: #1f2937 !important;
+  color: #e5e7eb !important;
+  border-color: #374151 !important;
+}
+.CalendarDay__default:hover {
+  background: #374151 !important;
+}
+.CalendarMonth_caption { color: #e5e7eb !important; }
+.DayPickerNavigation_svg__horizontal { fill: #9ca3af !important; }
+
+/* ── Time inputs ───────────────────────────────────────────────── */
+input[type="time"] {
+  background-color: #0f172a !important;
+  color: #e5e7eb !important;
+  border: 1px solid #374151 !important;
+  border-radius: 5px !important;
+}
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) !important;
+}
+
+/* ── Text inputs ───────────────────────────────────────────────── */
+.form-control {
+  background-color: #0f172a !important;
+  color: #e5e7eb !important;
+  border-color: #374151 !important;
+}
+.form-control:focus {
+  background-color: #0f172a !important;
+  color: #e5e7eb !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37,99,235,.3) !important;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btn-secondary {
+  background-color: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #e5e7eb !important;
+}
+.btn-secondary:hover { background-color: #4b5563 !important; }
+
+.btn-primary {
+  background-color: #2563eb !important;
+  border-color: #1d4ed8 !important;
+}
+.btn-primary:hover { background-color: #1d4ed8 !important; }
+
+.btn-warning {
+  background-color: #d97706 !important;
+  border-color: #b45309 !important;
+  color: #fff !important;
+}
+.btn-danger {
+  background-color: #dc2626 !important;
+  border-color: #b91c1c !important;
+}
+
+/* ── Alert boxes ───────────────────────────────────────────────── */
+.alert-success {
+  background-color: #064e3b !important;
+  border-color: #065f46 !important;
+  color: #6ee7b7 !important;
+}
+.alert-danger {
+  background-color: #7f1d1d !important;
+  border-color: #991b1b !important;
+  color: #fca5a5 !important;
+}
+.alert-info {
+  background-color: #1e3a5f !important;
+  border-color: #1d4ed8 !important;
+  color: #93c5fd !important;
+}
+
+/* ── Data table ────────────────────────────────────────────────── */
+.dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner td,
+.dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner th {
+  background-color: #111827 !important;
+  color: #e5e7eb !important;
+  border-color: #374151 !important;
+  font-size: .78rem !important;
+}
+.dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner th {
+  background-color: #1f2937 !important;
+  color: #9ca3af !important;
+}
+
+/* ── Scrollbars ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #1f2937; }
+::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+/* ── Checklist labels ──────────────────────────────────────────── */
+.form-check-label { color: #9ca3af !important; font-size: .82rem; }
+
+/* ── Radio items ───────────────────────────────────────────────── */
+.form-check-input:checked {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+/* ── Plotly chart background ───────────────────────────────────── */
+.js-plotly-plot .plotly .bg {
+  fill: #0f172a !important;
+}
+
+/* ── HR dividers ───────────────────────────────────────────────── */
+hr { border-color: #374151 !important; }
+
+/* ── Small muted text ──────────────────────────────────────────── */
+.text-muted { color: #6b7280 !important; }
